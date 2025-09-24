@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Haika Exchange</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: #161b22;
+      padding: 15px;
+      text-align: center;
+      font-size: 22px;
+      font-weight: bold;
+      border-bottom: 2px solid #30363d;
+    }
+    .price-bar {
+      background: #21262d;
+      text-align: center;
+      padding: 10px;
+      font-size: 18px;
+    }
+    .container {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 15px;
+      padding: 15px;
+    }
+    .card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 15px;
+    }
+    h2 {
+      font-size: 18px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #30363d;
+      padding-bottom: 5px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 5px;
+      text-align: right;
+    }
+    th {
+      background: #21262d;
+    }
+    tr:nth-child(even) {
+      background: #0d1117;
+    }
+    .buy { color: #00c853; }
+    .sell { color: #ff1744; }
+    input, button {
+      width: 100%;
+      padding: 8px;
+      margin: 5px 0;
+      border-radius: 5px;
+      border: none;
+      font-size: 14px;
+    }
+    button {
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .buy-btn { background: #00c853; color: white; }
+    .sell-btn { background: #ff1744; color: white; }
+    canvas { background: #0d1117; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <header>💹 Haika Exchange (Simulasi Indodax)</header>
+  <div class="price-bar">Harga Terakhir: <span id="lastPrice">590,000,000</span> IDR</div>
+
+  <div style="padding: 15px;">
+    <div class="card">
+      <h2>📈 Grafik Harga (BTC/IDR)</h2>
+      <canvas id="priceChart" height="120"></canvas>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- Order Book -->
+    <div class="card">
+      <h2>📊 Order Book</h2>
+      <table>
+        <tr><th>Harga (IDR)</th><th>Jumlah</th><th>Total</th></tr>
+        <tbody id="orderBook"></tbody>
+      </table>
+    </div>
+
+    <!-- Trading Form -->
+    <div class="card">
+      <h2>🛒 Trading</h2>
+      <label>Harga (IDR)</label>
+      <input type="number" id="price" placeholder="Masukkan harga">
+      <label>Jumlah (BTC)</label>
+      <input type="number" id="amount" placeholder="Masukkan jumlah">
+      <button class="buy-btn" onclick="placeOrder('buy')">BUY</button>
+      <button class="sell-btn" onclick="placeOrder('sell')">SELL</button>
+    </div>
+
+    <!-- Trade History -->
+    <div class="card">
+      <h2>📑 Riwayat Transaksi</h2>
+      <table>
+        <tr><th>Tipe</th><th>Harga</th><th>Jumlah</th></tr>
+        <tbody id="tradeHistory"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let orderBook = [
+      {type: 'sell', price: 590000000, amount: 0.1},
+      {type: 'sell', price: 595000000, amount: 0.05},
+      {type: 'buy', price: 580000000, amount: 0.2},
+      {type: 'buy', price: 570000000, amount: 0.15},
+    ];
+    let lastPrice = 590000000;
+
+    // Chart.js dummy candlestick (pakai line chart simulasi)
+    const ctx = document.getElementById('priceChart');
+    const chartData = {
+      labels: Array.from({length: 20}, (_, i) => i+1),
+      datasets: [{
+        label: "BTC/IDR",
+        data: Array.from({length: 20}, () => 580000000 + Math.random()*20000000),
+        borderColor: "#00c853",
+        backgroundColor: "rgba(0,200,83,0.2)",
+        tension: 0.2,
+        fill: true
+      }]
+    };
+    const priceChart = new Chart(ctx, {
+      type: "line",
+      data: chartData,
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { display: false },
+          y: { ticks: { color: "#e6edf3" } }
+        }
+      }
+    });
+
+    function renderOrderBook() {
+      const tbody = document.getElementById("orderBook");
+      tbody.innerHTML = "";
+      orderBook.sort((a,b)=> b.price - a.price);
+      orderBook.forEach(order => {
+        let row = `<tr class="${order.type}">
+          <td>${order.price.toLocaleString()}</td>
+          <td>${order.amount}</td>
+          <td>${(order.price * order.amount).toLocaleString()}</td>
+        </tr>`;
+        tbody.innerHTML += row;
+      });
+    }
+
+    function placeOrder(type) {
+      let price = parseFloat(document.getElementById("price").value);
+      let amount = parseFloat(document.getElementById("amount").value);
+      if (!price || !amount) {
+        alert("Isi harga dan jumlah dulu!");
+        return;
+      }
+      orderBook.push({type, price, amount});
+      renderOrderBook();
+      lastPrice = price;
+      document.getElementById("lastPrice").innerText = price.toLocaleString();
+
+      let tradeRow = `<tr class="${type}">
+        <td>${type.toUpperCase()}</td>
+        <td>${price.toLocaleString()}</td>
+        <td>${amount}</td>
+      </tr>`;
+      document.getElementById("tradeHistory").innerHTML = tradeRow + document.getElementById("tradeHistory").innerHTML;
+
+      // update chart
+      chartData.datasets[0].data.push(price);
+      chartData.datasets[0].data.shift();
+      priceChart.update();
+
+      document.getElementById("price").value = "";
+      document.getElementById("amount").value = "";
+    }
+
+    function autoUpdatePrice() {
+      let change = (Math.random() - 0.5) * 2000000;
+      lastPrice = Math.max(500000000, lastPrice + change);
+      document.getElementById("lastPrice").innerText = lastPrice.toLocaleString();
+      chartData.datasets[0].data.push(lastPrice);
+      chartData.datasets[0].data.shift();
+      priceChart.update();
+    }
+
+    renderOrderBook();
+    setInterval(autoUpdatePrice, 3000); // update harga tiap 3 detik
+  </script>
+</body>
+</html>
